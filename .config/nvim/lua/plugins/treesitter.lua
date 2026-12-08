@@ -1,49 +1,54 @@
 return {
 	"nvim-treesitter/nvim-treesitter",
-	branch = "master",
+	branch = "main", -- `master` is frozen/archived and broken on Neovim 0.12
 	lazy = false,
 	build = ":TSUpdate",
 	config = function()
-		local treesitter = require("nvim-treesitter.configs")
+		require("nvim-treesitter").setup({})
 
-		treesitter.setup({
-			-- syntax highlighting
-			highlight = {
-				enable = true,
-				additional_vim_regex_highlighting = false,
-			},
+		-- replaces the old `ensure_installed` (no-op for already installed parsers)
+		require("nvim-treesitter").install({
+			"lua",
+			"tsx",
+			"css",
+			"html",
+			"yaml",
+			"json",
+			"bash",
+			"markdown",
+			"javascript",
+			"typescript",
+			"markdown_inline",
+			"vim",
+			"prisma",
+			"svelte",
+			"graphql",
+			"dockerfile",
+			"gitignore",
+			"toml",
+			"go",
+		})
 
-			indent = { enable = true },
+		-- The `main` branch only ships *queries*; highlighting is native Neovim now,
+		-- so it has to be started per FileType.
+		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("treesitter-highlight", { clear = true }),
+			desc = "Start treesitter highlighting",
+			callback = function(args)
+				local lang = vim.treesitter.language.get_lang(args.match)
+				if lang and vim.treesitter.language.add(lang) then
+					vim.treesitter.start(args.buf, lang)
+				end
+			end,
+		})
 
-			-- Install parsers synchronously (only applied to `ensure_installed`)
-			sync_install = false,
-
-			-- Automatically install missing parsers when entering buffer
-			-- Recommendation: set to false if you don't have `tree-sitter` CLI installed locally
-			auto_install = true,
-
-			-- ensure these language parsers are installed
-			ensure_installed = {
-				"lua",
-				"tsx",
-				"css",
-				"html",
-				"yaml",
-				"json",
-				"bash",
-				"markdown",
-				"javascript",
-				"typescript",
-				"markdown_inline",
-				"vim",
-				"prisma",
-				"svelte",
-				"graphql",
-				"dockerfile",
-				"gitignore",
-				"toml",
-				"go",
-			},
+		-- indentation moved from `indent = { enable = true }` to an indentexpr
+		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("treesitter-indent", { clear = true }),
+			desc = "Treesitter based indentation",
+			callback = function()
+				vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+			end,
 		})
 	end,
 }
