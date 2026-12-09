@@ -7,42 +7,34 @@ return {
 		-- { "antosha417/nvim-lsp-file-operations", config = true },
 	},
 	config = function()
-		local cmp_nvim_lsp = require("cmp_nvim_lsp")
+		-- Buffer-local keymaps, set once for whichever server attaches
+		vim.api.nvim_create_autocmd("LspAttach", {
+			group = vim.api.nvim_create_augroup("user_lsp_attach", { clear = true }),
+			callback = function(ev)
+				local function map(lhs, rhs, desc)
+					vim.keymap.set("n", lhs, rhs, { buffer = ev.buf, noremap = true, silent = true, desc = desc })
+				end
 
-		local opts = { noremap = true, silent = true }
-		local on_attach = function(_, bufnr)
-			opts.buffer = bufnr
+				map("grd", vim.lsp.buf.definition, "LSP definition")
+				map("grD", vim.lsp.buf.declaration, "LSP declaration")
+				map("grr", "<cmd>Telescope lsp_references<CR>", "Telescope LSP references")
+				map("gri", "<cmd>Telescope lsp_implementations<CR>", "Telescope LSP implementations")
 
-			opts.desc = "LSP defenition"
-			vim.keymap.set("n", "grd", vim.lsp.buf.definition, opts)
-
-			opts.desc = "LSP declaration"
-			vim.keymap.set("n", "grD", vim.lsp.buf.declaration, opts)
-
-			opts.desc = "Telescope LSP references"
-			vim.keymap.set("n", "grr", "<cmd>Telescope lsp_references<CR>", opts)
-
-			opts.desc = "Telescope LSP implementations"
-			vim.keymap.set("n", "gri", "<cmd>Telescope lsp_implementations<CR>", opts)
-
-			-- Diagnostics
-			opts.desc = "Telescope list diagnostics in file"
-			vim.keymap.set("n", "<leader>gg", "<cmd>Telescope diagnostics bufnr=0<CR>", opts)
-
-			opts.desc = "Open flaot diagnostic"
-			vim.keymap.set("n", "gl", vim.diagnostic.open_float, opts)
-
-			opts.desc = "Diagnostics: go to previous"
-			vim.keymap.set("n", "<leader>gp", vim.diagnostic.goto_prev, opts)
-
-			opts.desc = "Diagnostics: go to next"
-			vim.keymap.set("n", "<leader>gn", vim.diagnostic.goto_next, opts)
-		end
+				-- Diagnostics
+				map("<leader>gg", "<cmd>Telescope diagnostics bufnr=0<CR>", "Telescope list diagnostics in file")
+				map("gl", vim.diagnostic.open_float, "Open float diagnostic")
+				map("<leader>gp", function()
+					vim.diagnostic.jump({ count = -1 })
+				end, "Diagnostics: go to previous")
+				map("<leader>gn", function()
+					vim.diagnostic.jump({ count = 1 })
+				end, "Diagnostics: go to next")
+			end,
+		})
 
 		-- Diagnostic Signs
 		vim.diagnostic.config({
 			signs = {
-				active = true,
 				text = {
 					[vim.diagnostic.severity.ERROR] = " ",
 					[vim.diagnostic.severity.WARN] = " ",
@@ -58,63 +50,14 @@ return {
 			},
 		})
 
-		-- used to enable autocompletion (assign to every lsp server config)
-		local capabilities = cmp_nvim_lsp.default_capabilities()
-
-		-- configure typescript server with plugin
-		vim.lsp.config("ts_ls", {
-			capabilities = capabilities,
-			on_attach = on_attach,
+		-- Autocompletion capabilities, inherited by every server below
+		vim.lsp.config("*", {
+			capabilities = require("cmp_nvim_lsp").default_capabilities(),
 		})
-		vim.lsp.enable("ts_ls")
 
-		-- configure html lsp
-		vim.lsp.config("html", {
-			capabilities = capabilities,
-			on_attach = on_attach,
-		})
-		vim.lsp.enable("html")
-
-		-- configure toml server
-		vim.lsp.config("taplo", {
-			capabilities = capabilities,
-			on_attach = on_attach,
-		})
-		vim.lsp.enable("taplo")
-
-		-- configure go lsp server
-		vim.lsp.config("gopls", {
-			capabilities = capabilities,
-			on_attach = on_attach,
-		})
-		vim.lsp.enable("gopls")
-
-		-- configure css server
-		vim.lsp.config("cssls", {
-			capabilities = capabilities,
-			on_attach = on_attach,
-		})
-		vim.lsp.enable("cssls")
-
-		-- configure tailwindcss server
-		vim.lsp.config("tailwindcss", {
-			capabilities = capabilities,
-			on_attach = on_attach,
-		})
-		vim.lsp.enable("tailwindcss")
-
-		-- configure python server
-		vim.lsp.config("pyright", {
-			capabilities = capabilities,
-			on_attach = on_attach,
-		})
-		vim.lsp.enable("pyright")
-
-		-- configure lua server (with special settings)
+		-- Only the servers that need something beyond the defaults
 		vim.lsp.config("lua_ls", {
-			capabilities = capabilities,
-			on_attach = on_attach,
-			settings = { -- custom settings for lua
+			settings = {
 				Lua = {
 					-- make the language server recognize "vim" global
 					diagnostics = {
@@ -130,11 +73,8 @@ return {
 				},
 			},
 		})
-		vim.lsp.enable("lua_ls")
 
 		vim.lsp.config("yamlls", {
-			capabilities = capabilities,
-			on_attach = on_attach,
 			settings = {
 				yaml = {
 					schemaStore = {
@@ -147,6 +87,17 @@ return {
 				},
 			},
 		})
-		vim.lsp.enable("yamlls")
+
+		vim.lsp.enable({
+			"ts_ls",
+			"html",
+			"taplo",
+			"gopls",
+			"cssls",
+			"tailwindcss",
+			"pyright",
+			"lua_ls",
+			"yamlls",
+		})
 	end,
 }

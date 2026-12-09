@@ -16,6 +16,7 @@ return {
 		keys = {
 			{ "<leader>gs", "<cmd>Git<CR>", desc = "Open git status" },
 			{ "<leader>gl", "<cmd>Git log<CR>", desc = "Open git log" },
+			{ "<leader>gd", "<cmd>Gvdiffsplit<CR>", desc = "Open git diff (vertical split)" },
 		},
 	},
 }

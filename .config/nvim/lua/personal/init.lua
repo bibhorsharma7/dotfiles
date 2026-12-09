@@ -22,6 +22,8 @@ vim.opt.scrolloff = 4
 -- vim.opt.updatetime = 50
 -- vim.opt.colorcolumn = "80"
 
+vim.lsp.document_color.enable(false)
+
 -- Keybinds
 
 -- Move lines with J and K on selection mode

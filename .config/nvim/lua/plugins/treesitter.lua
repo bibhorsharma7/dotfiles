@@ -4,10 +4,11 @@ return {
 	lazy = false,
 	build = ":TSUpdate",
 	config = function()
-		require("nvim-treesitter").setup({})
+		local treesitter = require("nvim-treesitter")
+		treesitter.setup()
 
-		-- replaces the old `ensure_installed` (no-op for already installed parsers)
-		require("nvim-treesitter").install({
+		-- same as `ensure_installed`; skips already present ones
+		treesitter.install({
 			"lua",
 			"tsx",
 			"css",
@@ -29,25 +30,41 @@ return {
 			"go",
 		})
 
-		-- The `main` branch only ships *queries*; highlighting is native Neovim now,
-		-- so it has to be started per FileType.
-		vim.api.nvim_create_autocmd("FileType", {
-			group = vim.api.nvim_create_augroup("treesitter-highlight", { clear = true }),
-			desc = "Start treesitter highlighting",
-			callback = function(args)
-				local lang = vim.treesitter.language.get_lang(args.match)
-				if lang and vim.treesitter.language.add(lang) then
-					vim.treesitter.start(args.buf, lang)
-				end
-			end,
-		})
+		-- replaces the old `highlight`, `indent` and `auto_install` modules
+		local available ---@type string[]?
+		local function attach(buf, lang)
+			if not pcall(vim.treesitter.start, buf, lang) then
+				return
+			end
+			-- only take over indenting where an indents query actually exists
+			if vim.treesitter.query.get(lang, "indents") then
+				vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+			end
+		end
 
-		-- indentation moved from `indent = { enable = true }` to an indentexpr
 		vim.api.nvim_create_autocmd("FileType", {
-			group = vim.api.nvim_create_augroup("treesitter-indent", { clear = true }),
-			desc = "Treesitter based indentation",
-			callback = function()
-				vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+			group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
+			callback = function(ev)
+				local lang = vim.treesitter.language.get_lang(ev.match)
+				if not lang then
+					return
+				end
+
+				if vim.list_contains(treesitter.get_installed("parsers"), lang) then
+					attach(ev.buf, lang)
+					return
+				end
+
+				-- auto_install: only for parsers nvim-treesitter actually knows
+				available = available or treesitter.get_available()
+				if not vim.list_contains(available, lang) then
+					return
+				end
+				treesitter.install({ lang }):await(function()
+					if vim.api.nvim_buf_is_valid(ev.buf) then
+						attach(ev.buf, lang)
+					end
+				end)
 			end,
 		})
 	end,
