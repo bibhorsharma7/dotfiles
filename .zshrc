@@ -105,7 +105,7 @@ export EDITOR='nvim'
 alias ls='ls --group-directories-first --color=tty'
 alias rgf='rg --files | rg'
 alias ta='tmux a'
-alias oc='opencode'
+alias tl='tmux ls'
 
 # For electron applications
 export ELECTRON_OZONE_PLATFORM_HINT=auto
