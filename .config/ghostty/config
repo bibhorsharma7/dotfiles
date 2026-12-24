@@ -47,6 +47,8 @@ background = 000000
 background-opacity = 0.9
 maximize = true
 
+mouse-scroll-multiplier = 0.3
+
 window-padding-x = 10
 window-padding-y = 10
 
